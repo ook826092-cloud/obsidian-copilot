@@ -1,0 +1,63 @@
+name: Release Chinese Version
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Translate to Chinese - manifest.json
+        run: |
+          # 修改插件名称和描述
+          sed -i 's/"name": "Copilot"/"name": "Copilot 中文版"/g' manifest.json
+          sed -i 's/"description": "Your AI Copilot: Chat with Your Second Brain, Learn Faster, Work Smarter."/"description": "你的AI副驾驶：与你的第二大脑对话，更快学习，更聪明地工作。"/g' manifest.json
+
+      - name: Package
+        run: |
+          mkdir -p dist-zh
+          cp main.js manifest.json styles.css dist-zh/ 2>/dev/null || true
+          cd dist-zh
+          zip -r ../obsidian-copilot-zh-${{ github.ref_name }}.zip .
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Obsidian Copilot 中文版 ${{ github.ref_name }}"
+          body: |
+            ## Obsidian Copilot 中文版
+            
+            这是 Obsidian Copilot 插件的中文翻译版本。
+            
+            ### 安装方法
+            1. 下载下方的 zip 文件
+            2. 解压到你的 Obsidian 插件目录：`<vault>/.obsidian/plugins/copilot/`
+            3. 重启 Obsidian
+            4. 在设置中启用插件
+            
+            ### 原项目
+            [obsidian-copilot](https://github.com/logancyang/obsidian-copilot)
+          files: |
+            obsidian-copilot-zh-${{ github.ref_name }}.zip
+          draft: false
+          prerelease: false
